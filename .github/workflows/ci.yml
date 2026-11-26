@@ -1,0 +1,80 @@
+# Every push and pull request: lint, unit tests, dbt build + tests on a real TimescaleDB,
+# Dagster definitions validation and the image build. Actions are pinned to full commit SHAs.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Lint, unit tests, Dagster definitions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra orchestration --group dev
+      - run: uv run ruff check . && uv run ruff format --check .
+      - name: dbt seed file matches the field registry
+        run: uv run farm seeds --out /tmp/fields.csv && diff -u dbt/seeds/fields.csv /tmp/fields.csv
+      - run: uv run pytest -q
+      - name: dbt parse + Dagster definitions load (assets, checks, schedules)
+        run: |
+          cd dbt && uv run dbt parse --profiles-dir . && cd ..
+          DAGSTER_HOME=$(mktemp -d) uv run dagster definitions validate -m dagster_farm.definitions
+
+  dbt:
+    name: dbt build on TimescaleDB
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      timescaledb:
+        image: timescale/timescaledb:2.30.3-pg17@sha256:a3c5d4837bad06f8f0853f365454bbbd45ad4c6fa9c8497564250d389e019324
+        env:
+          POSTGRES_USER: farm
+          POSTGRES_PASSWORD: farm
+          POSTGRES_DB: farm
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U farm -d farm" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      FARM_DSN: postgresql://farm:farm@localhost:5432/farm
+      PGPASSWORD: farm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra orchestration --group dev
+      - name: Raw schema (hypertable, continuous aggregate)
+        run: for f in sql/*.sql; do psql -v ON_ERROR_STOP=1 -h localhost -U farm -d farm -f "$f"; done
+      - name: Two days of simulated probe data through the real gateway, plus real weather
+        run: uv run python scripts/ci_load.py
+      - name: dbt build (seeds, models, 30 tests)
+        run: cd dbt && uv run dbt build --profiles-dir .
+
+  image:
+    name: Build image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose build
