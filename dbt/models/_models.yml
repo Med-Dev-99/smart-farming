@@ -1,0 +1,87 @@
+version: 2
+
+seeds:
+  - name: fields
+    description: The field registry, generated from src/farm/farms.py (`farm seeds`).
+    columns:
+      - name: field_id
+        tests: [unique, not_null]
+      - name: kc
+        description: FAO-56 crop coefficient, mid-season.
+        tests:
+          - value_between: {arguments: {min_value: 0.3, max_value: 1.3}}
+  - name: crop_recommendation
+    description: Crop Recommendation dataset (2,200 samples, 22 crops).
+
+models:
+  - name: stg_fields
+    columns:
+      - name: field_id
+        tests: [unique, not_null]
+      - name: device_id
+        tests: [unique, not_null]
+      - name: crop
+        tests:
+          - relationships: {arguments: {to: ref('int_crop_profiles'), field: crop}}
+
+  - name: stg_sensor_hourly
+    columns:
+      - name: soil_moisture_pct
+        tests:
+          - value_between: {arguments: {min_value: 0, max_value: 60}}
+      - name: ph
+        tests:
+          - value_between: {arguments: {min_value: 3, max_value: 10}}
+    tests:
+      - unique_combination: {arguments: {columns: [device_id, hour]}}
+
+  - name: int_crop_profiles
+    description: Percentiles of each variable per crop, from the crop dataset.
+    tests:
+      - unique_combination: {arguments: {columns: [crop, variable]}}
+
+  - name: fct_field_daily
+    description: One row per field and day, history and forecast; crop water use next to probe measurements.
+    tests:
+      - unique_combination: {arguments: {columns: [field_id, day]}}
+    columns:
+      - name: etc_mm
+        description: Crop evapotranspiration, Kc x ET0 (mm/day).
+        tests:
+          - not_null
+          - value_between: {arguments: {min_value: 0, max_value: 15}}
+      - name: depletion_mm
+        description: Root-zone depletion estimated from the soil probe.
+        tests:
+          - value_between: {arguments: {min_value: 0, max_value: 200}}
+
+  - name: mart_irrigation_advice
+    description: Today's irrigation advice per field (FAO-56 management allowed depletion, 48-hour forecast).
+    columns:
+      - name: field_id
+        tests: [unique, not_null]
+      - name: irrigation_mm
+        tests:
+          - not_null
+          - value_between: {arguments: {min_value: 0, max_value: 200}}
+      - name: advice
+        tests: [not_null]
+
+  - name: mart_crop_suitability
+    description: Fit of each field's measured conditions to each crop's profile, ranked.
+    tests:
+      - unique_combination: {arguments: {columns: [field_id, crop]}}
+    columns:
+      - name: suitability
+        tests:
+          - not_null
+          - value_between: {arguments: {min_value: 0, max_value: 1}}
+
+  - name: mart_sensor_health
+    description: Probe health (reporting, gaps, imputed and suspect readings, stuck sensors).
+    columns:
+      - name: device_id
+        tests: [unique, not_null]
+      - name: status
+        tests:
+          - accepted_values: {arguments: {values: [ok, degraded, offline]}}
