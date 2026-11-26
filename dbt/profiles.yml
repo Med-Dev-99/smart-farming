@@ -1,0 +1,12 @@
+farm:
+  target: default
+  outputs:
+    default:
+      type: postgres
+      host: "{{ env_var('FARM_DB_HOST', 'localhost') }}"
+      port: "{{ env_var('FARM_DB_PORT', '5432') | as_number }}"
+      user: "{{ env_var('FARM_DB_USER', 'farm') }}"
+      password: "{{ env_var('FARM_DB_PASSWORD', 'farm') }}"
+      dbname: farm
+      schema: analytics
+      threads: 4
