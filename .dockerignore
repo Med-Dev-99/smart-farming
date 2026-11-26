@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+dbt/target
+dbt/logs
+docs
+tests
+grafana
+sql
+dbt/dbt_internal_packages
