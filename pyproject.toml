@@ -1,0 +1,55 @@
+[project]
+name = "smart-farming"
+version = "2.0.0"
+description = "IoT and analytics platform for Souss-Massa farms: MQTT, edge gateway, TimescaleDB, dbt, Dagster."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Mohamed El Korchi" }]
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic>=2.10",
+  "paho-mqtt>=2.1",
+  "psycopg[binary]>=3.2",
+  "pandas>=2.2,<3",
+  "numpy>=2.0",
+  "scikit-learn>=1.5",
+]
+
+[project.optional-dependencies]
+orchestration = [
+  "dagster>=1.13,<1.14",
+  "dagster-webserver>=1.13,<1.14",
+  "dagster-postgres>=0.29,<0.30",
+  "dagster-dbt>=0.29,<0.30",
+  "dbt-core>=1.11,<1.12",
+  "dbt-postgres>=1.9",
+]
+
+[project.scripts]
+farm = "farm.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8"]
+
+[tool.uv]
+# Never resolve a release younger than two weeks (supply-chain hygiene); bump deliberately.
+exclude-newer = "2026-11-12T00:00:00Z"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/farm", "dagster_farm"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+extend-exclude = ["dbt"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
