@@ -1,0 +1,9 @@
+field_id,farm_id,crop,area_ha,soil,taw_mm,irrigated,kc,n_kg_ha,p_kg_ha,k_kg_ha,ph,device_id,farm_name,commune,latitude,longitude
+BIO-A,biougra,watermelon,3.5,sandy loam,70,True,1.0,95,20,50,6.6,probe-bio-a,Biougra market garden,Chtouka Aït Baha,30.215,-9.372
+BIO-B,biougra,muskmelon,2.8,sandy loam,70,True,0.85,98,18,48,6.5,probe-bio-b,Biougra market garden,Chtouka Aït Baha,30.215,-9.372
+TAR-A,taroudant,orange,12.0,loam,110,True,0.7,22,16,12,7.1,probe-tar-a,Taroudant citrus estate,Taroudant,30.471,-8.877
+TAR-B,taroudant,orange,9.5,sandy loam,75,True,0.7,18,20,9,7.4,probe-tar-b,Taroudant citrus estate,Taroudant,30.471,-8.877
+OTM-A,ouled-teima,banana,4.0,clay loam,130,True,1.1,98,80,48,6.2,probe-otm-a,Ouled Teima orchards,Ouled Teima,30.396,-9.209
+OTM-B,ouled-teima,grapes,6.0,loam,100,True,0.75,25,128,195,6.1,probe-otm-b,Ouled Teima orchards,Ouled Teima,30.396,-9.209
+TIZ-A,tiznit,pomegranate,5.0,sandy loam,65,True,0.8,20,18,40,6.6,probe-tiz-a,Tiznit dryland farm,Tiznit,29.698,-9.731
+TIZ-B,tiznit,chickpea,7.5,loam,95,False,1.0,40,65,78,7.3,probe-tiz-b,Tiznit dryland farm,Tiznit,29.698,-9.731
