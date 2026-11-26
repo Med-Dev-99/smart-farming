@@ -1,0 +1,13 @@
+storage:
+  postgres:
+    # Explicit psycopg2 driver: SQLAlchemy 2.1 maps plain postgresql:// to psycopg 3, whose
+    # server-side parameters break dagster-postgres's `NOTIFY run_events, %(id)s`.
+    postgres_url:
+      env: DAGSTER_PG_URL
+run_coordinator:
+  module: dagster.core.run_coordinator
+  class: QueuedRunCoordinator
+  config:
+    max_concurrent_runs: 2
+telemetry:
+  enabled: false
