@@ -1,0 +1,15 @@
+apiVersion: 1
+datasources:
+  - name: TimescaleDB
+    uid: farm-tsdb
+    type: grafana-postgresql-datasource
+    url: timescaledb:5432
+    user: farm
+    secureJsonData:
+      password: farm
+    jsonData:
+      database: farm
+      sslmode: disable
+      postgresVersion: 1700
+      timescaledb: true
+    isDefault: true
