@@ -1,0 +1,31 @@
+name: farm
+version: "2.0.0"
+profile: farm
+config-version: 2
+
+model-paths: [models]
+seed-paths: [seeds]
+test-paths: [tests]
+macro-paths: [macros]
+
+vars:
+  field_capacity_pct: 40   # volumetric moisture at field capacity (probe calibration)
+  wilting_point_pct: 10    # volumetric moisture at the wilting point
+  mad_fraction: 0.45       # management allowed depletion before irrigating (FAO-56)
+
+models:
+  farm:
+    +meta: {dagster: {group: transform}}
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
+
+seeds:
+  farm:
+    +meta: {dagster: {group: transform}}
+    +quote_columns: false
+    crop_recommendation:
+      +column_types: {N: integer, P: integer, K: integer, temperature: double precision, humidity: double precision, ph: double precision, rainfall: double precision, label: text}
