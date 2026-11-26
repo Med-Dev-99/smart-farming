@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Raw layer in TimescaleDB, written by the edge gateway and the weather loader.
+    schema: raw
+    tables:
+      - name: sensor_hourly
+        description: Continuous aggregate (hourly, real-time) over the raw.sensor_readings hypertable.
+        meta: {dagster: {asset_key: [sensor_readings]}}
+        loaded_at_field: hour
+        freshness:
+          warn_after: {count: 2, period: hour}
+          error_after: {count: 6, period: hour}
+      - name: device_gaps
+        description: Gaps longer than 3 intervals, recorded by the gateway instead of being invented.
+      - name: device_health
+        description: Last reading, battery and signal per probe.
+      - name: weather_hourly
+        description: Open-Meteo hourly weather (observed and forecast) per farm.
+        meta: {dagster: {asset_key: [weather_hourly]}}
+        loaded_at_field: loaded_at
+        freshness:
+          warn_after: {count: 3, period: hour}
+          error_after: {count: 24, period: hour}
